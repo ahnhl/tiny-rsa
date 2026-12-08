@@ -185,7 +185,7 @@ export async function decrypt(payload, privateKey, {signal, onProgress} = {}) {
         const bytes = bigIntToBytes(numeric);
         const expectedLength = i < totalBlocks - 1 ? blockSize : lastBlockLength;
 
-        output.set(bytes, writeOffset);
+        output.set(bytes.slice(0, expectedLength), writeOffset);
         // Trailing zeros are already 0 in Uint8Array, so just advance the offset
         writeOffset += expectedLength;
 
