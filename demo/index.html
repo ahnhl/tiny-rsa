@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Tiny RSA — Quick Test</title>
+</head>
+<body>
+<h2>Tiny RSA — Quick Test</h2>
+
+<div>
+    <label>
+        Key size (bits):
+        <select id="bits">
+            <option value="256">256</option>
+            <option value="512" selected>512</option>
+            <option value="1024">1024</option>
+        </select>
+    </label>
+    <button id="btn-generate">Generate Keys</button>
+    <span id="status"></span>
+</div>
+
+<br>
+
+<div>
+    <label>Public Key (JSON):<br>
+        <textarea id="public-key" rows="4" cols="80" placeholder="Click 'Generate Keys'..."></textarea>
+    </label>
+</div>
+
+<br>
+
+<div>
+    <label>Private Key (JSON):<br>
+        <textarea id="private-key" rows="4" cols="80" placeholder="Click 'Generate Keys'..."></textarea>
+    </label>
+</div>
+
+<hr>
+
+<div>
+    <label>Message / Ciphertext:<br>
+        <textarea id="payload" rows="8" cols="80">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Проверка кириллицы и эмодзи 🚀🔐!</textarea>
+    </label>
+</div>
+
+<br>
+
+<div>
+    <button id="btn-encrypt">Encrypt</button>
+    <button id="btn-decrypt">Decrypt</button>
+</div>
+
+<script type="module">
+    import { generateKeys } from '../src/key-generator.js';
+    import { encrypt, decrypt } from '../src/tiny-rsa.js';
+
+    const bitsSelect = document.getElementById('bits');
+    const publicKeyInput = document.getElementById('public-key');
+    const privateKeyInput = document.getElementById('private-key');
+    const payloadInput = document.getElementById('payload');
+    const statusEl = document.getElementById('status');
+
+    const btnGenerate = document.getElementById('btn-generate');
+    const btnEncrypt = document.getElementById('btn-encrypt');
+    const btnDecrypt = document.getElementById('btn-decrypt');
+
+    const encoder = new TextEncoder();
+    const decoder = new TextDecoder();
+
+    // JSON.stringify doesn't support BigInt natively, so we serialize them as strings
+    const serializeKey = (key) => JSON.stringify({
+        exp: key.exp.toString(),
+        mod: key.mod.toString(),
+        bits: key.bits,
+    }, null, 2);
+
+    const parseKey = (raw) => {
+        const parsed = JSON.parse(raw);
+        return {
+            exp: BigInt(parsed.exp),
+            mod: BigInt(parsed.mod),
+            bits: Number(parsed.bits),
+        };
+    };
+
+    btnGenerate.addEventListener('click', async () => {
+        const bits = Number(bitsSelect.value);
+        statusEl.textContent = 'Generating...';
+        btnGenerate.disabled = true;
+
+        try {
+            const start = performance.now();
+            const { publicKey, privateKey } = await generateKeys(bits);
+            const elapsed = Math.round(performance.now() - start);
+
+            publicKeyInput.value = serializeKey(publicKey);
+            privateKeyInput.value = serializeKey(privateKey);
+            statusEl.textContent = `Done in ${elapsed} ms`;
+        } catch (err) {
+            statusEl.textContent = `Error: ${err.message}`;
+            console.error(err);
+        } finally {
+            btnGenerate.disabled = false;
+        }
+    });
+
+    btnEncrypt.addEventListener('click', async () => {
+        try {
+            const publicKey = parseKey(publicKeyInput.value);
+            const bytes = encoder.encode(payloadInput.value);
+            statusEl.textContent = 'Encrypting...';
+
+            const encrypted = await encrypt(bytes, publicKey, {
+                onProgress: (cur, total) => {
+                    statusEl.textContent = `Encrypting: ${cur + 1}/${total + 1}`;
+                },
+            });
+
+            payloadInput.value = encrypted;
+            statusEl.textContent = 'Encrypted';
+        } catch (err) {
+            statusEl.textContent = `Error: ${err.message}`;
+            console.error(err);
+        }
+    });
+
+    btnDecrypt.addEventListener('click', async () => {
+        try {
+            const privateKey = parseKey(privateKeyInput.value);
+            statusEl.textContent = 'Decrypting...';
+
+            const decryptedBytes = await decrypt(payloadInput.value, privateKey, {
+                onProgress: (cur, total) => {
+                    statusEl.textContent = `Decrypting: ${cur + 1}/${total + 1}`;
+                },
+            });
+
+            payloadInput.value = decoder.decode(decryptedBytes);
+            statusEl.textContent = 'Decrypted';
+        } catch (err) {
+            statusEl.textContent = `Error: ${err.message}`;
+            console.error(err);
+        }
+    });
+</script>
+</body>
+</html>
