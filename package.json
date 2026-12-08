@@ -1,6 +1,19 @@
 {
+    "name": "tiny-rsa",
+    "version": "1.0.0",
+    "description": "Zero-dependency RSA implementation using native BigInt",
     "type": "module",
+    "main": "./src/tiny-rsa.js",
     "scripts": {
         "test": "node --test"
-    }
+    },
+    "keywords": [
+        "rsa",
+        "cryptography",
+        "zero-dependency",
+        "encryption",
+        "bigint"
+    ],
+    "author": "ahnhl",
+    "license": "MIT"
 }
