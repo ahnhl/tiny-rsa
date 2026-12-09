@@ -2,147 +2,130 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Tiny RSA — Quick Test</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tiny RSA — Playground</title>
+    <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<h2>Tiny RSA — Quick Test</h2>
+<main class="container">
+    <header class="header">
+        <h1>🔐 Tiny RSA</h1>
+        <p class="subtitle">Zero-dependency RSA encryption &amp; key generation in vanilla JavaScript</p>
+    </header>
 
-<div>
-    <label>
-        Key size (bits):
-        <select id="bits">
-            <option value="256">256</option>
-            <option value="512" selected>512</option>
-            <option value="1024">1024</option>
-        </select>
-    </label>
-    <button id="btn-generate">Generate Keys</button>
-    <span id="status"></span>
-</div>
+    <!-- 1. Key Generation -->
+    <section class="card">
+        <div class="card-header">
+            <h2>1. Key Pair Generator</h2>
+            <div class="controls">
+                <label for="bits" class="sr-only">Key size</label>
+                <select id="bits">
+                    <option value="256">256 bits (instant)</option>
+                    <option value="512" selected>512 bits (fast)</option>
+                    <option value="1024">1024 bits (demo standard)</option>
+                    <option value="2048">2048 bits (secure, slower)</option>
+                </select>
+                <button id="btn-generate" class="btn primary">Generate Keys</button>
+                <button id="btn-cancel-keygen" class="btn danger hidden">Cancel</button>
+            </div>
+        </div>
+        <p id="keygen-status" class="status-text">Select bit length and generate a key pair to begin.</p>
 
-<br>
+        <div class="grid-2">
+            <div class="field">
+                <div class="field-header">
+                    <label for="public-key">Public Key (Encrypt)</label>
+                    <div class="key-actions">
+                        <input type="file" id="upload-public-key" accept=".json,application/json" hidden>
+                        <button type="button" id="btn-upload-public" class="btn-mini">Load JSON</button>
+                        <button type="button" id="btn-download-public" class="btn-mini">Download JSON</button>
+                    </div>
+                </div>
+                <textarea id="public-key" rows="5" placeholder="Public key JSON will appear here..."></textarea>
+            </div>
 
-<div>
-    <label>Public Key (JSON):<br>
-        <textarea id="public-key" rows="4" cols="80" placeholder="Click 'Generate Keys'..."></textarea>
-    </label>
-</div>
+            <div class="field">
+                <div class="field-header">
+                    <label for="private-key">Private Key (Decrypt)</label>
+                    <div class="key-actions">
+                        <input type="file" id="upload-private-key" accept=".json,application/json" hidden>
+                        <button type="button" id="btn-upload-private" class="btn-mini">Load JSON</button>
+                        <button type="button" id="btn-download-private" class="btn-mini">Download JSON</button>
+                    </div>
+                </div>
+                <textarea id="private-key" rows="5" placeholder="Private key JSON will appear here..."></textarea>
+            </div>
+        </div>
+    </section>
 
-<br>
+    <!-- 2. Text Playground -->
+    <section class="card">
+        <div class="card-header">
+            <h2>2. Text Encryption</h2>
+            <div class="controls">
+                <button id="btn-text-encrypt" class="btn primary">Encrypt Text</button>
+                <button id="btn-text-decrypt" class="btn secondary">Decrypt Text</button>
+            </div>
+        </div>
+        <div class="field">
+            <label for="text-payload"></label>
+            <textarea id="text-payload" rows="4">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Проверка кириллицы и эмодзи 🚀🔐!</textarea>
+        </div>
+        <p id="text-status" class="status-text"></p>
+    </section>
 
-<div>
-    <label>Private Key (JSON):<br>
-        <textarea id="private-key" rows="4" cols="80" placeholder="Click 'Generate Keys'..."></textarea>
-    </label>
-</div>
+    <!-- 3. File Encryption -->
+    <section class="card">
+        <div class="card-header">
+            <h2>3. File Encryption</h2>
+        </div>
 
-<hr>
+        <label class="dropzone" id="dropzone">
+            <input type="file" id="file-input" hidden>
+            <span class="dropzone-title" id="file-label">Click to select a file or drag &amp; drop it here</span>
+            <span class="dropzone-hint">Larger files and higher key sizes take longer to encrypt</span>
+        </label>
 
-<div>
-    <label>Message / Ciphertext:<br>
-        <textarea id="payload" rows="8" cols="80">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Проверка кириллицы и эмодзи 🚀🔐!</textarea>
-    </label>
-</div>
+        <div class="controls mt-16">
+            <button id="btn-file-encrypt" class="btn primary" disabled>Encrypt File</button>
+            <button id="btn-file-decrypt" class="btn secondary" disabled>Decrypt &amp; Open in New Tab</button>
+            <button id="btn-file-download-enc" class="btn ghost hidden">Download .enc</button>
+            <button id="btn-file-download-dec" class="btn ghost hidden">Download Decrypted</button>
+            <button id="btn-file-cancel" class="btn danger hidden">Cancel</button>
+        </div>
 
-<br>
+        <!-- Progress bar -->
+        <div id="progress-wrapper" class="progress-wrapper hidden">
+            <div class="progress-meta">
+                <span id="progress-label">Processing...</span>
+                <span id="progress-percent">0%</span>
+            </div>
+            <div class="progress-track">
+                <div id="progress-bar" class="progress-fill"></div>
+            </div>
+        </div>
 
-<div>
-    <button id="btn-encrypt">Encrypt</button>
-    <button id="btn-decrypt">Decrypt</button>
-</div>
+        <!-- File size comparison -->
+        <div id="file-stats" class="stats-box hidden">
+            <div class="stat-item">
+                <span class="stat-label">Original Size</span>
+                <span class="stat-value" id="stat-original">—</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Encrypted Size (Base92)</span>
+                <span class="stat-value" id="stat-encrypted">—</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Size Ratio</span>
+                <span class="stat-value" id="stat-ratio">—</span>
+            </div>
+        </div>
 
-<script type="module">
-    import { generateKeys } from '../src/key-generator.js';
-    import { encrypt, decrypt } from '../src/tiny-rsa.js';
+        <p id="file-status" class="status-text"></p>
+    </section>
+</main>
 
-    const bitsSelect = document.getElementById('bits');
-    const publicKeyInput = document.getElementById('public-key');
-    const privateKeyInput = document.getElementById('private-key');
-    const payloadInput = document.getElementById('payload');
-    const statusEl = document.getElementById('status');
-
-    const btnGenerate = document.getElementById('btn-generate');
-    const btnEncrypt = document.getElementById('btn-encrypt');
-    const btnDecrypt = document.getElementById('btn-decrypt');
-
-    const encoder = new TextEncoder();
-    const decoder = new TextDecoder();
-
-    // JSON.stringify doesn't support BigInt natively, so we serialize them as strings
-    const serializeKey = (key) => JSON.stringify({
-        exp: key.exp.toString(),
-        mod: key.mod.toString(),
-        bits: key.bits,
-    }, null, 2);
-
-    const parseKey = (raw) => {
-        const parsed = JSON.parse(raw);
-        return {
-            exp: BigInt(parsed.exp),
-            mod: BigInt(parsed.mod),
-            bits: Number(parsed.bits),
-        };
-    };
-
-    btnGenerate.addEventListener('click', async () => {
-        const bits = Number(bitsSelect.value);
-        statusEl.textContent = 'Generating...';
-        btnGenerate.disabled = true;
-
-        try {
-            const start = performance.now();
-            const { publicKey, privateKey } = await generateKeys(bits);
-            const elapsed = Math.round(performance.now() - start);
-
-            publicKeyInput.value = serializeKey(publicKey);
-            privateKeyInput.value = serializeKey(privateKey);
-            statusEl.textContent = `Done in ${elapsed} ms`;
-        } catch (err) {
-            statusEl.textContent = `Error: ${err.message}`;
-            console.error(err);
-        } finally {
-            btnGenerate.disabled = false;
-        }
-    });
-
-    btnEncrypt.addEventListener('click', async () => {
-        try {
-            const publicKey = parseKey(publicKeyInput.value);
-            const bytes = encoder.encode(payloadInput.value);
-            statusEl.textContent = 'Encrypting...';
-
-            const encrypted = await encrypt(bytes, publicKey, {
-                onProgress: (cur, total) => {
-                    statusEl.textContent = `Encrypting: ${cur + 1}/${total + 1}`;
-                },
-            });
-
-            payloadInput.value = encrypted;
-            statusEl.textContent = 'Encrypted';
-        } catch (err) {
-            statusEl.textContent = `Error: ${err.message}`;
-            console.error(err);
-        }
-    });
-
-    btnDecrypt.addEventListener('click', async () => {
-        try {
-            const privateKey = parseKey(privateKeyInput.value);
-            statusEl.textContent = 'Decrypting...';
-
-            const decryptedBytes = await decrypt(payloadInput.value, privateKey, {
-                onProgress: (cur, total) => {
-                    statusEl.textContent = `Decrypting: ${cur + 1}/${total + 1}`;
-                },
-            });
-
-            payloadInput.value = decoder.decode(decryptedBytes);
-            statusEl.textContent = 'Decrypted';
-        } catch (err) {
-            statusEl.textContent = `Error: ${err.message}`;
-            console.error(err);
-        }
-    });
-</script>
+<script type="module" src="./app.js"></script>
 </body>
 </html>
+`
